@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id                String             @id @default(cuid())
+  email             String             @unique
+  name              String
+  passwordHash      String
+  role              String             @default("user")
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  notifications     Notification[]
+  pushSubscriptions PushSubscription[]
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Doctor {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  clinic    String?
+  notes     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  jobs      Job[]
+}
+
+model WorkType {
+  id            String   @id @default(cuid())
+  name          String   @unique
+  description   String?
+  basePrice     Float?
+  estimatedDays Int?
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  jobs          Job[]
+}
+
+model Job {
+  id           String    @id @default(cuid())
+  code         String    @unique
+  patientName  String
+  description  String?
+  status       String    @default("PENDIENTE")
+  priority     String    @default("NORMAL")
+  receivedAt   DateTime  @default(now())
+  dueDate      DateTime?
+  deliveredAt  DateTime?
+  price        Float?
+  toothNumbers String?
+  shade        String?
+  notes        String?
+  doctorId     String
+  workTypeId   String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  doctor       Doctor    @relation(fields: [doctorId], references: [id])
+  workType     WorkType  @relation(fields: [workTypeId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  message   String
+  type      String   @default("INFO")
+  read      Boolean  @default(false)
+  link      String?
+  userId    String?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+}
